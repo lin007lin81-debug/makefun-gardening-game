@@ -1,12 +1,17 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Sunny Plot Garden — a make.fun best-gardening-game-20261201-2200 entry (Node 22, standard
+// library only): the game is this directory's game/ folder, plain static files a desktop browser
+// loads offline (game/index.html and its inline script, no library and no network request), and
+// the program hands it in. It copies game/ and screenshots/ from beside this file to /output and
+// writes /output/dossier.json, the summary the judge reads, with the vendored make.fun library.
+// The game itself: a 24-plot garden over a 28-day season (spring, summer, autumn, winter).
+// You plant five crops (carrot, tomato, strawberry, pumpkin, sunflower), water them so they grow
+// through four visible stages, and harvest to sell for coins and buy better seeds; weeds block
+// plots, snails and bugs eat crops, and ripe crops left unpicked wither. Three hearts are lost
+// one at a time to withered or eaten crops, and the run ends when they are gone. The goal is to
+// earn 500 coins in 28 days. The HUD shows score, coins, hearts, day and season, and the goal
+// progress; it is playable with mouse and keyboard, in Chinese and English, with sound off by
+// default. Put 3 or 4 PNG or JPEG screenshots in screenshots/ (the first by name is the cover)
+// and run it.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
