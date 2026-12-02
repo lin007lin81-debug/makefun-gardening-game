@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>阳光小菜园 · Sunny Plot Garden</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Noto Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(180deg, #a8e0b6 0%, #d9f2c2 45%, #f3ecd2 100%);
+    color: #2d3a24; min-height: 100vh; padding: 10px 14px 16px;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  /* ---------- header HUD ---------- */
+  header {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    background: #2f6b33; color: #fff; border-radius: 14px; padding: 10px 16px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  }
+  header h1 { font-size: 26px; letter-spacing: 1px; white-space: nowrap; }
+  header h1 small { font-size: 13px; opacity: .85; font-weight: 400; }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+  .stat {
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25);
+    border-radius: 10px; padding: 5px 12px; text-align: center; min-width: 86px;
+  }
+  .stat b { display: block; font-size: 19px; line-height: 1.15; }
+  .stat span { font-size: 11px; opacity: .9; }
+  .stat.lives b { color: #ffb3c1; letter-spacing: 2px; }
+  .btn {
+    border: none; cursor: pointer; border-radius: 10px; padding: 8px 14px;
+    font-size: 14px; font-weight: 700; background: #fff; color: #2f6b33;
+    box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  }
+  .btn:hover { filter: brightness(.94); }
+  .btn.primary { background: #ffcf3f; color: #5a3d00; }
+  .btn.ghost { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.4); }
+  /* goal bar */
+  .goalbar { display: flex; align-items: center; gap: 10px; margin-top: 10px;
+    background: rgba(255,255,255,.75); border-radius: 10px; padding: 7px 12px; font-size: 13px; }
+  .goalbar .track { flex: 1; height: 12px; background: #d8e6c8; border-radius: 6px; overflow: hidden; }
+  .goalbar .fill { height: 100%; background: linear-gradient(90deg, #ffb52e, #ff7a3d); width: 0%; transition: width .4s; }
+  /* ---------- season calendar ---------- */
+  .calendar { margin-top: 10px; background: rgba(255,255,255,.8); border-radius: 12px; padding: 8px 12px; }
+  .calendar .cal-title { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .cal-days { display: grid; grid-template-columns: repeat(28, 1fr); gap: 3px; }
+  .cal-day {
+    text-align: center; font-size: 11px; padding: 4px 0 3px; border-radius: 6px;
+    background: #eef3df; border: 1px solid #d5e0bd; color: #5c6b45;
+  }
+  .cal-day.season-spring { background: #e2f5d8; }
+  .cal-day.season-summer { background: #fff3c4; }
+  .cal-day.season-autumn { background: #ffe3c2; }
+  .cal-day.season-winter { background: #ddeefc; }
+  .cal-day.past { opacity: .45; text-decoration: line-through; }
+  .cal-day.now { background: #2f6b33 !important; color: #fff; font-weight: 800; transform: scale(1.12); box-shadow: 0 0 0 2px #ffcf3f; }
+  .cal-labels { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 12px; margin-top: 5px; color: #4c5a3a; }
+  .cal-labels span { text-align: center; font-weight: 700; }
+  /* ---------- main layout ---------- */
+  main { display: flex; gap: 14px; margin-top: 12px; align-items: flex-start; }
+  .garden-card { flex: 1; background: rgba(255,255,255,.72); border-radius: 14px; padding: 12px; box-shadow: 0 3px 10px rgba(0,0,0,.08); }
+  .garden-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .garden-head h2 { font-size: 18px; }
+  .hand { margin-left: auto; font-size: 14px; background: #fff7d6; border: 2px solid #ffcf3f;
+    border-radius: 10px; padding: 5px 10px; font-weight: 700; }
+  .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .plot {
+    aspect-ratio: 1 / 0.92; border-radius: 12px; cursor: pointer; position: relative;
+    background: linear-gradient(180deg, #9c6b43, #7d5230);
+    border: 3px solid #6d4525; box-shadow: inset 0 4px 0 rgba(255,255,255,.14), 0 2px 5px rgba(0,0,0,.2);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: transform .08s; user-select: none;
+  }
+  .plot:hover { transform: translateY(-2px); }
+  .plot.watered { background: linear-gradient(180deg, #6e4526, #54331b); border-color: #4e2f16; }
+  .plot.ripe { border-color: #ffcf3f; box-shadow: 0 0 0 2px #ffcf3f, 0 0 14px rgba(255,207,63,.8); }
+  .plot.withered { filter: grayscale(.7) brightness(.85); }
+  .plot .crop { font-size: 40px; line-height: 1; }
+  .plot .stage { font-size: 11px; color: #ffe9c2; margin-top: 3px; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  .plot .badge { position: absolute; top: 3px; left: 5px; font-size: 14px; }
+  .plot .pest { position: absolute; top: 2px; right: 4px; font-size: 20px; animation: wiggle .7s infinite alternate; }
+  @keyframes wiggle { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+  .plot .dry { position: absolute; bottom: 3px; right: 6px; font-size: 12px; color: #ffd23e; font-weight: 800; }
+  .day-progress { height: 8px; background: #e3ecd2; border-radius: 4px; overflow: hidden; margin-top: 10px; }
+  .day-progress i { display: block; height: 100%; background: #58a05c; width: 0%; }
+  .day-label { font-size: 12px; color: #5c6b45; margin-top: 4px; text-align: right; }
+  /* ---------- sidebar ---------- */
+  aside { width: 302px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { background: rgba(255,255,255,.85); border-radius: 14px; padding: 12px; box-shadow: 0 3px 10px rgba(0,0,0,.08); }
+  .panel h3 { font-size: 15px; margin-bottom: 8px; }
+  .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tool {
+    border: 2px solid #cfdcc0; background: #f6f9ec; border-radius: 10px; padding: 8px 6px;
+    cursor: pointer; text-align: center; font-size: 13px; font-weight: 700;
+  }
+  .tool .ic { font-size: 24px; display: block; }
+  .tool small { display: block; font-weight: 400; color: #6b7a55; font-size: 11px; margin-top: 2px; }
+  .tool.active { border-color: #2f6b33; background: #e2f5d8; box-shadow: 0 0 0 2px #ffcf3f; }
+  .tool kbd { background: #e8eeda; border-radius: 4px; padding: 0 4px; font-size: 11px; }
+  .seed-list { display: flex; flex-direction: column; gap: 7px; }
+  .seed {
+    display: flex; align-items: center; gap: 8px; border: 2px solid #dfe8cd; border-radius: 10px;
+    padding: 6px 8px; cursor: pointer; background: #fff;
+  }
+  .seed.active { border-color: #2f6b33; background: #eaf7dd; box-shadow: 0 0 0 2px #ffcf3f; }
+  .seed .ic { font-size: 26px; }
+  .seed .nm { font-weight: 700; font-size: 13px; }
+  .seed .pr { font-size: 11px; color: #6b7a55; }
+  .seed .own { margin-left: auto; font-size: 12px; background: #eef3df; border-radius: 8px; padding: 3px 7px; }
+  .seed .buy {
+    border: none; background: #ffcf3f; color: #5a3d00; font-weight: 800; border-radius: 8px;
+    padding: 5px 9px; cursor: pointer; font-size: 12px;
+  }
+  .seed .buy:disabled { background: #ddd; color: #999; cursor: not-allowed; }
+  .basket { display: flex; flex-wrap: wrap; gap: 7px; }
+  .basket .item { background: #f2f7e6; border: 1px solid #d5e0bd; border-radius: 9px; padding: 5px 9px; font-size: 13px; }
+  .basket .empty { color: #8a9578; font-size: 13px; }
+  .log { font-size: 12.5px; color: #4c5a3a; line-height: 1.7; min-height: 54px; }
+  .log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hint { font-size: 12px; color: #6b7a55; line-height: 1.7; }
+  .hint kbd { background: #e8eeda; border-radius: 4px; padding: 0 4px; }
+  /* ---------- overlays ---------- */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(30, 50, 25, .62); z-index: 50;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .overlay.hidden { display: none; }
+  .card {
+    background: #fffdf4; border-radius: 18px; padding: 26px 30px; max-width: 560px; width: 100%;
+    text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.35);
+  }
+  .card h2 { font-size: 30px; margin-bottom: 6px; }
+  .card p { font-size: 14.5px; line-height: 1.8; color: #4c5a3a; margin: 8px 0; text-align: left; }
+  .card .big { font-size: 20px; font-weight: 800; color: #2f6b33; text-align: center; }
+  .card .btn { font-size: 17px; padding: 12px 30px; margin-top: 12px; }
+  .card .rules { text-align: left; font-size: 14px; line-height: 2; }
+  @media (max-width: 900px) {
+    main { flex-direction: column; }
+    aside { width: 100%; }
+    .grid { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🌻 阳光小菜园 <small>Sunny Plot Garden</small></h1>
+    <div class="hud">
+      <div class="stat"><b id="stat-score">0</b><span>分数 Score</span></div>
+      <div class="stat"><b id="stat-coins">🪙 30</b><span>金币 Coins</span></div>
+      <div class="stat lives"><b id="stat-lives">❤️❤️❤️❤️❤️</b><span>生命 Lives</span></div>
+      <div class="stat"><b id="stat-day">第 1 天</b><span id="stat-season">春季 Spring · 生长 ×1</span></div>
+      <button class="btn ghost" id="btn-pause">⏸ 暂停</button>
+      <button class="btn ghost" id="btn-sound">🔇 音效关</button>
+      <button class="btn" id="btn-restart">↻ 重开</button>
+    </div>
+  </header>
+
+  <div class="goalbar">
+    <span>🎯 目标：在 28 天内赚到 <b>500 金币</b>（已赚 <b id="goal-earned">0</b>）</span>
+    <div class="track"><div class="fill" id="goal-fill"></div></div>
+    <span id="goal-pct">0%</span>
+  </div>
+
+  <div class="calendar">
+    <div class="cal-title">📅 季节日历 Season Calendar · 每季 7 天 · 夏季长得快，冬季长得慢</div>
+    <div class="cal-days" id="cal-days"></div>
+    <div class="cal-labels"><span>🌸 春季 Spring</span><span>☀️ 夏季 Summer</span><span>🍂 秋季 Autumn</span><span>❄️ 冬季 Winter</span></div>
+  </div>
+
+  <main>
+    <section class="garden-card">
+      <div class="garden-head">
+        <h2>🥕 我的菜地 Garden Beds</h2>
+        <div class="hand" id="hand-label">💧 手中：浇水壶 Watering Can</div>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="day-progress"><i id="day-fill"></i></div>
+      <div class="day-label" id="day-label">白天剩余 60 秒 · Day progress</div>
+    </section>
+
+    <aside>
+      <div class="panel">
+        <h3>🧰 工具 Tools（点一下切换）</h3>
+        <div class="tools" id="tools"></div>
+      </div>
+      <div class="panel">
+        <h3>🌱 种子商店 &amp; 背包 Seed Shop &amp; Inventory</h3>
+        <div class="seed-list" id="seed-list"></div>
+      </div>
+      <div class="panel">
+        <h3>🧺 收获篮 Harvest Basket（收下即卖钱）</h3>
+        <div class="basket" id="basket"></div>
+      </div>
+      <div class="panel">
+        <h3>📣 菜园动态 Garden News</h3>
+        <div class="log" id="log"></div>
+        <div class="hint" style="margin-top:8px">快捷键：<kbd>1–5</kbd> 选种子 · <kbd>Q</kbd> 水壶 · <kbd>E</kbd> 铲子 · <kbd>H</kbd> 采收手 · <kbd>空格</kbd> 暂停 · <kbd>R</kbd> 重开</div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- title / how to play -->
+<div class="overlay" id="overlay-start">
+  <div class="card">
+    <h2>🌻 阳光小菜园</h2>
+    <p class="big">种菜 · 浇水 · 收获 · 赚钱</p>
+    <div class="rules">
+      🌱 <b>种：</b>选一种种子，点空地种下（种子要花金币买）。<br>
+      💧 <b>浇：</b>拿起浇水壶给菜地浇水，浇过水的菜才会长大。<br>
+      🍅 <b>收：</b>菜成熟发光后，用手点一下收获，立刻卖钱。<br>
+      🐌 <b>防：</b>蜗牛会啃菜、杂草会占地，点一下赶走 / 铲掉。<br>
+      🥀 <b>小心：</b>成熟的菜不及时收会枯萎，枯萎和被吃掉都会扣 1 颗 ❤️，❤️ 扣光游戏结束。<br>
+      🎯 <b>目标：</b>28 天（春夏秋冬各 7 天）内赚到 500 金币！
+    </div>
+    <button class="btn primary" id="btn-start">▶ 开始种菜</button>
+    <p style="text-align:center;color:#8a9578">鼠标 + 键盘就能玩 · 离线可玩 · No internet needed</p>
+  </div>
+</div>
+
+<!-- pause -->
+<div class="overlay hidden" id="overlay-pause">
+  <div class="card">
+    <h2>⏸ 休息一下</h2>
+    <p class="big">菜苗正在等你回来浇水 💧</p>
+    <button class="btn primary" id="btn-resume">▶ 继续种菜</button>
+    <button class="btn" id="btn-restart2" style="margin-left:8px">↻ 重新开始</button>
+  </div>
+</div>
+
+<!-- game over / season end -->
+<div class="overlay hidden" id="overlay-end">
+  <div class="card">
+    <h2 id="end-title">🥀 游戏结束</h2>
+    <p class="big" id="end-line">你的菜园枯萎了……</p>
+    <p id="end-stats" style="text-align:center"></p>
+    <button class="btn primary" id="btn-again">↻ 再种一季</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   Sunny Plot Garden — a complete original gardening game.
+   No network, no external assets. Mouse + keyboard.
+   ============================================================ */
+
+// ---------- config ----------
+var CROPS = [
+  { id: "carrot",    name: "胡萝卜", en: "Carrot",    emoji: "🥕", seed: "🥕", price: 3,  sell: 8,  grow: 8,  wither: 26 },
+  { id: "tomato",    name: "番茄",   en: "Tomato",    emoji: "🍅", seed: "🍅", price: 6,  sell: 18, grow: 12, wither: 22 },
+  { id: "strawberry",name: "草莓",   en: "Strawberry",emoji: "🍓", seed: "🍓", price: 8,  sell: 22, grow: 14, wither: 20 },
+  { id: "pumpkin",   name: "南瓜",   en: "Pumpkin",   emoji: "🎃", seed: "🎃", price: 12, sell: 35, grow: 20, wither: 18 },
+  { id: "sunflower", name: "向日葵", en: "Sunflower", emoji: "🌻", seed: "🌻", price: 5,  sell: 14, grow: 10, wither: 24 },
+];
+var SEASONS = [
+  { name: "春季", en: "Spring", emoji: "🌸", mult: 1.0, cls: "season-spring" },
+  { name: "夏季", en: "Summer", emoji: "☀️", mult: 1.3, cls: "season-summer" },
+  { name: "秋季", en: "Autumn", emoji: "🍂", mult: 1.0, cls: "season-autumn" },
+  { name: "冬季", en: "Winter", emoji: "❄️", mult: 0.7, cls: "season-winter" },
+];
+var TOOLS = [
+  { id: "water", name: "浇水壶", en: "Watering Can", icon: "💧", key: "Q", desc: "浇水，菜才会长" },
+  { id: "hand",  name: "采收手", en: "Harvest Hand", icon: "✋", key: "H", desc: "收成熟的菜 / 赶蜗牛" },
+  { id: "seed",  name: "播种",   en: "Plant Seeds", icon: "🌱", key: "S", desc: "把选中的种子种下" },
+  { id: "shovel",name: "铲子",   en: "Shovel",      icon: "⛏️", key: "E", desc: "铲杂草 / 清枯萎的菜" },
+];
+var DAY_LEN = 60;        // seconds per day
+var TOTAL_DAYS = 28;
+var GOAL = 500;
+var START_COINS = 30;
+var START_LIVES = 5;
+
+// ---------- state ----------
+var S;
+function freshState() {
+  var plots = [];
+  for (var i = 0; i < 24; i++) plots.push({ crop: null, growth: 0, water: 0, weed: false, pest: null, pestT: 0, witherT: 0, dead: false });
+  return {
+    coins: START_COINS, earned: 0, score: 0, lives: START_LIVES,
+    day: 1, dayT: 0, tool: "water", seedSel: 0,
+    seeds: { carrot: 2, tomato: 1, strawberry: 0, pumpkin: 0, sunflower: 1 },
+    harvested: { carrot: 0, tomato: 0, strawberry: 0, pumpkin: 0, sunflower: 0 },
+    plots: plots, running: false, paused: false, over: false,
+    weedT: 10, pestT: 16, log: ["🌱 欢迎来到阳光小菜园！", "💧 先拿起浇水壶，种下第一颗种子吧。"],
+  };
+}
+S = freshState();
+
+// ---------- helpers ----------
+function $(id) { return document.getElementById(id); }
+function cropById(id) { for (var i = 0; i < CROPS.length; i++) if (CROPS[i].id === id) return CROPS[i]; return null; }
+function seasonOf(day) { return SEASONS[Math.min(3, Math.floor((day - 1) / 7))]; }
+function stageOf(p) {
+  if (!p.crop) return -1;
+  var c = cropById(p.crop);
+  if (p.dead) return 4;
+  var r = p.growth / c.grow;
+  if (r >= 1) return 3;
+  if (r >= 0.66) return 2;
+  if (r >= 0.3) return 1;
+  return 0;
+}
+function stageName(s) { return ["种子", "发芽", "生长中", "成熟啦！", "枯萎了"][s] || ""; }
+function stageEmoji(p) {
+  var s = stageOf(p);
+  if (s === 4) return "🥀";
+  if (s === 0) return "🌰";
+  if (s === 1) return "🌱";
+  if (s === 2) return "🌿";
+  if (s === 3) return cropById(p.crop).emoji;
+  return "";
+}
+function log(msg) {
+  S.log.unshift(msg);
+  if (S.log.length > 3) S.log.length = 3;
+  $("log").innerHTML = S.log.map(function (m) { return "<div>" + m + "</div>"; }).join("");
+}
+
+// ---------- sound (WebAudio beeps, off by default) ----------
+var soundOn = false, audioCtx = null;
+function beep(freq, dur) {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = freq; o.type = "sine";
+    g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* sound is optional */ }
+}
+</script>
+
+<script>
+"use strict";
+/* ---------- rendering ---------- */
+var gridEl = $("grid"), toolsEl = $("tools"), seedListEl = $("seed-list"),
+    basketEl = $("basket"), calEl = $("cal-days");
+
+function buildGrid() {
+  gridEl.innerHTML = "";
+  for (var i = 0; i < 24; i++) {
+    var d = document.createElement("div");
+    d.className = "plot"; d.dataset.idx = i;
+    d.addEventListener("click", function () { clickPlot(+this.dataset.idx); });
+    gridEl.appendChild(d);
+  }
+}
+function buildTools() {
+  toolsEl.innerHTML = "";
+  TOOLS.forEach(function (t) {
+    var d = document.createElement("div");
+    d.className = "tool" + (S.tool === t.id ? " active" : "");
+    d.innerHTML = '<span class="ic">' + t.icon + '</span>' + t.name +
+      ' <kbd>' + t.key + '</kbd><small>' + t.desc + '</small>';
+    d.addEventListener("click", function () { setTool(t.id); });
+    toolsEl.appendChild(d);
+  });
+}
+function buildSeeds() {
+  seedListEl.innerHTML = "";
+  CROPS.forEach(function (c, i) {
+    var d = document.createElement("div");
+    d.className = "seed" + (S.seedSel === i ? " active" : "");
+    d.innerHTML = '<span class="ic">' + c.emoji + '</span><span><span class="nm">' + c.name +
+      ' ' + c.en + '</span><br><span class="pr">种子 🪙' + c.price + ' · 卖出 🪙' + c.sell +
+      ' · 生长 ' + c.grow + 's</span></span>' +
+      '<span class="own">已有 ×' + S.seeds[c.id] + '</span>';
+    var b = document.createElement("button");
+    b.className = "buy"; b.textContent = "+ 买 1";
+    b.disabled = S.coins < c.price;
+    b.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      if (S.coins >= c.price) {
+        S.coins -= c.price; S.seeds[c.id]++;
+        log("🛒 买了 1 颗" + c.name + "种子（-🪙" + c.price + "）");
+        beep(520, 0.08); renderAll();
+      }
+    });
+    d.addEventListener("click", function () { S.seedSel = i; setTool("seed"); });
+    d.appendChild(b);
+    seedListEl.appendChild(d);
+  });
+}
+function renderCalendar() {
+  var html = "";
+  for (var d = 1; d <= TOTAL_DAYS; d++) {
+    var s = seasonOf(d);
+    var cls = "cal-day " + s.cls + (d < S.day ? " past" : "") + (d === S.day ? " now" : "");
+    html += '<div class="' + cls + '">' + d + "</div>";
+  }
+  calEl.innerHTML = html;
+}
+function renderBasket() {
+  var parts = [];
+  CROPS.forEach(function (c) {
+    var n = S.harvested[c.id];
+    if (n > 0) parts.push('<span class="item">' + c.emoji + " " + c.name + " ×" + n + "</span>");
+  });
+  basketEl.innerHTML = parts.length ? parts.join("") : '<span class="empty">还没有收获 — 菜成熟后点一下就能收 🧺</span>';
+}
+function renderPlots() {
+  var cells = gridEl.children;
+  for (var i = 0; i < 24; i++) {
+    var p = S.plots[i], el = cells[i], st = stageOf(p);
+    el.className = "plot" + (p.water > 0 && p.crop && !p.dead ? " watered" : "") +
+      (st === 3 ? " ripe" : "") + (p.dead ? " withered" : "");
+    var inner = "";
+    if (p.weed) inner += '<span class="badge">🍃</span>';
+    else if (p.crop) inner += '<span class="badge">' + (p.water > 0 ? "💧" : "") + "</span>";
+    if (p.pest) inner += '<span class="pest">' + (p.pest === "snail" ? "🐌" : "🐛") + "</span>";
+    if (p.weed) {
+      inner += '<span class="crop">🍃</span><span class="stage">杂草！铲掉它</span>';
+    } else if (!p.crop) {
+      inner += '<span class="crop" style="opacity:.35">〰️</span><span class="stage">空地</span>';
+    } else {
+      inner += '<span class="crop">' + stageEmoji(p) + '</span><span class="stage">' +
+        cropById(p.crop).name + " · " + stageName(st) + "</span>";
+      if (st === 3) inner += '<span class="dry">⏳ ' + Math.ceil(p.witherT) + "s</span>";
+      else if (p.water <= 0) inner += '<span class="dry">💧 缺水！</span>';
+    }
+    el.innerHTML = inner;
+  }
+}
+function renderHUD() {
+  $("stat-score").textContent = S.score;
+  $("stat-coins").textContent = "🪙 " + S.coins;
+  var hearts = "";
+  for (var i = 0; i < START_LIVES; i++) hearts += i < S.lives ? "❤️" : "🤍";
+  $("stat-lives").textContent = hearts;
+  var s = seasonOf(S.day);
+  $("stat-day").textContent = "第 " + S.day + " 天";
+  $("stat-season").textContent = s.name + " " + s.en + " · 生长 ×" + s.mult;
+  $("goal-earned").textContent = S.earned;
+  var pct = Math.min(100, Math.round(S.earned / GOAL * 100));
+  $("goal-fill").style.width = pct + "%";
+  $("goal-pct").textContent = pct + "%";
+  $("day-fill").style.width = Math.round(S.dayT / DAY_LEN * 100) + "%";
+  $("day-label").textContent = "白天剩余 " + Math.max(0, DAY_LEN - S.dayT) + " 秒 · Day progress";
+  var t = null;
+  TOOLS.forEach(function (x) { if (x.id === S.tool) t = x; });
+  var hand = t.icon + " 手中：" + t.name + " " + t.en;
+  if (S.tool === "seed") hand += "（" + CROPS[S.seedSel].name + " " + CROPS[S.seedSel].emoji + "）";
+  $("hand-label").textContent = hand;
+}
+function renderAll() { buildTools(); buildSeeds(); renderBasket(); renderCalendar(); renderPlots(); renderHUD(); }
+
+/* ---------- actions ---------- */
+function setTool(id) { S.tool = id; beep(440, 0.05); renderAll(); }
+function loseLife(reason) {
+  S.lives--;
+  log("💔 " + reason + "（-1 ❤️，还剩 " + Math.max(0, S.lives) + "）");
+  beep(180, 0.25);
+  if (S.lives <= 0) endGame(false, "💔 菜园失守了……");
+  renderAll();
+}
+function clickPlot(i) {
+  if (!S.running || S.paused || S.over) return;
+  var p = S.plots[i];
+  if (p.pest) {
+    log((p.pest === "snail" ? "🐌 蜗牛" : "🐛 菜虫") + "被赶跑了！");
+    p.pest = null; p.pestT = 0; beep(600, 0.08); renderAll(); return;
+  }
+  if (S.tool === "shovel") {
+    if (p.weed) { p.weed = false; log("⛏️ 铲掉了杂草，地又干净了。"); beep(500, 0.07); }
+    else if (p.dead) { S.plots[i] = { crop: null, growth: 0, water: 0, weed: false, pest: null, pestT: 0, witherT: 0, dead: false }; log("⛏️ 清掉了枯萎的菜。"); beep(500, 0.07); }
+    else log("⛏️ 这里没什么可铲的。");
+    renderAll(); return;
+  }
+  if (S.tool === "water") {
+    if (!p.crop) { log("💧 空地上不用浇水，先种点东西吧。"); renderAll(); return; }
+    if (p.dead) { log("💧 这棵菜已经枯萎了，浇水也救不回来。"); renderAll(); return; }
+    p.water = 100; S.score += 1;
+    log("💧 给" + cropById(p.crop).name + "浇了水，长得更快了。");
+    beep(700, 0.06); renderAll(); return;
+  }
+  if (S.tool === "hand") {
+    if (p.weed) { log("✋ 杂草要用铲子 ⛏️ 才能清掉哦。"); renderAll(); return; }
+    if (p.crop && stageOf(p) === 3) { harvest(i); return; }
+    if (p.crop) { log("✋ 这棵" + cropById(p.crop).name + "还没熟，再等等。"); renderAll(); return; }
+    log("✋ 空地没什么可收的。"); renderAll(); return;
+  }
+  if (S.tool === "seed") {
+    var c = CROPS[S.seedSel];
+    if (p.weed) { log("🌱 先把杂草铲掉才能种。"); renderAll(); return; }
+    if (p.crop) { log("🌱 这块地已经有" + cropById(p.crop).name + "了。"); renderAll(); return; }
+    if (S.seeds[c.id] <= 0) {
+      if (S.coins >= c.price) {
+        S.coins -= c.price; S.seeds[c.id]++;
+        log("🛒 自动买了 1 颗" + c.name + "种子（-🪙" + c.price + "）。");
+      } else { log("🪙 金币不够买" + c.name + "种子了（要 🪙" + c.price + "）。"); beep(200, 0.15); renderAll(); return; }
+    }
+    S.seeds[c.id]--;
+    S.plots[i] = { crop: c.id, growth: 0, water: 60, weed: false, pest: null, pestT: 0, witherT: c.wither, dead: false };
+    log("🌱 种下了" + c.name + "，记得浇水哦 💧");
+    beep(620, 0.07); renderAll(); return;
+  }
+}
+function harvest(i) {
+  var p = S.plots[i], c = cropById(p.crop);
+  S.coins += c.sell; S.earned += c.sell; S.score += c.sell + 10;
+  S.harvested[c.id]++;
+  log("🧺 收获 " + c.name + " +" + c.emoji + "，卖了 🪙" + c.sell + "！");
+  beep(880, 0.1);
+  S.plots[i] = { crop: null, growth: 0, water: 0, weed: false, pest: null, pestT: 0, witherT: 0, dead: false };
+  renderAll();
+}
+
+/* ---------- game loop ---------- */
+function tick() {
+  if (!S.running || S.paused || S.over) return;
+  var s = seasonOf(S.day);
+  S.dayT++;
+  S.plots.forEach(function (p) {
+    if (p.crop && !p.dead) {
+      if (p.water > 0) { p.growth += s.mult; p.water = Math.max(0, p.water - 9); }
+      if (stageOf(p) === 3) {
+        p.witherT -= 1;
+        if (p.witherT <= 0) {
+          p.dead = true;
+          loseLife("一棵" + cropById(p.crop).name + "成熟太久没收，枯萎了 🥀");
+        }
+      }
+      if (p.pest) {
+        p.pestT += 1;
+        if (p.pestT >= 6) {
+          p.pestT = 0; p.growth = Math.max(0, p.growth - 4);
+          if (stageOf(p) === 3) {
+            var c = cropById(p.crop);
+            S.plots[S.plots.indexOf(p)] = { crop: null, growth: 0, water: 0, weed: false, pest: null, pestT: 0, witherT: 0, dead: false };
+            loseLife("🐌 蜗牛吃掉了成熟的" + c.name + "！");
+          } else {
+            log((p.pest === "snail" ? "🐌 蜗牛" : "🐛 菜虫") + "正在啃菜，快点它赶走！");
+          }
+        }
+      }
+    }
+  });
+  var seasonIdx = Math.floor((S.day - 1) / 7);
+  S.weedT--; S.pestT--;
+  if (S.weedT <= 0) {
+    S.weedT = Math.max(7, 15 - seasonIdx * 2);
+    var empt = [];
+    S.plots.forEach(function (p, i) { if (!p.crop && !p.weed) empt.push(i); });
+    if (empt.length) {
+      var w = empt[Math.floor(Math.random() * empt.length)];
+      S.plots[w].weed = true;
+      log("🍃 一块空地上长出了杂草！");
+    }
+  }
+  if (S.pestT <= 0) {
+    S.pestT = Math.max(10, 20 - seasonIdx * 3);
+    var planted = [];
+    S.plots.forEach(function (p, i) { if (p.crop && !p.dead && !p.pest) planted.push(i); });
+    if (planted.length) {
+      var pi = planted[Math.floor(Math.random() * planted.length)];
+      S.plots[pi].pest = Math.random() < 0.6 ? "snail" : "bug";
+      S.plots[pi].pestT = 0;
+      log("🐌 有" + (S.plots[pi].pest === "snail" ? "蜗牛" : "菜虫") + "爬进了菜地！");
+    }
+  }
+  if (S.dayT >= DAY_LEN) {
+    S.dayT = 0; S.day++;
+    if (S.day > TOTAL_DAYS) { endGame(S.earned >= GOAL, null); return; }
+    var ns = seasonOf(S.day);
+    log("📅 第 " + S.day + " 天，" + ns.emoji + ns.name + "到了（生长 ×" + ns.mult + "）。");
+    beep(760, 0.12);
+  }
+  renderAll();
+}
+function endGame(won, line) {
+  S.over = true; S.running = false;
+  var title, msg;
+  if (won) { title = "🎉 丰收大成功！"; msg = "28 天赚到了 🪙" + S.earned + "，超过 500 金币目标，你是最棒的园丁！"; }
+  else if (line) { title = "🥀 游戏结束"; msg = line; }
+  else { title = "🍂 一季结束了"; msg = "28 天赚到了 🪙" + S.earned + "，离 500 金币目标还差一点，再种一季吧！"; }
+  $("end-title").textContent = title;
+  $("end-line").textContent = msg;
+  $("end-stats").innerHTML = "⭐ 分数 <b>" + S.score + "</b> · 🪙 金币 <b>" + S.coins +
+    "</b> · 🧺 收获 <b>" + CROPS.reduce(function (a, c) { return a + S.harvested[c.id]; }, 0) +
+    "</b> 棵 · ❤️ 剩余 <b>" + Math.max(0, S.lives) + "</b>";
+  $("overlay-end").classList.remove("hidden");
+  beep(won ? 990 : 220, 0.4);
+  renderAll();
+}
+function startGame() {
+  S.running = true; S.paused = false; S.over = false;
+  $("overlay-start").classList.add("hidden");
+  $("overlay-end").classList.add("hidden");
+  $("overlay-pause").classList.add("hidden");
+  $("btn-pause").textContent = "⏸ 暂停";
+  renderAll();
+}
+function restartGame() {
+  var keepLog = S.log;
+  S = freshState();
+  S.log = keepLog;
+  buildGrid();
+  startGame();
+  log("🔄 新的一季开始了，加油！");
+  renderAll();
+}
+
+/* ---------- demo scenes for screenshots (?scene=) ---------- */
+function applyScene(scene) {
+  if (scene === "growing") {
+    S.running = true;
+    var plant = function (i, id, growth, water) {
+      var c = cropById(id);
+      S.plots[i] = { crop: id, growth: growth, water: water, weed: false, pest: null, pestT: 0, witherT: c.wither, dead: false };
+    };
+    plant(0, "carrot", 1, 80); plant(1, "carrot", 5, 90); plant(2, "tomato", 9, 70);
+    plant(3, "tomato", 12, 100); plant(6, "strawberry", 4, 60); plant(7, "strawberry", 14, 100);
+    plant(8, "pumpkin", 6, 80); plant(9, "sunflower", 10, 100); plant(13, "carrot", 8, 100);
+    plant(14, "tomato", 3, 50);
+    S.plots[4].weed = true; S.plots[10].weed = true;
+    S.plots[2].pest = "snail";
+    S.coins = 86; S.earned = 142; S.score = 231; S.day = 4; S.dayT = 32;
+    S.seeds = { carrot: 3, tomato: 2, strawberry: 1, pumpkin: 1, sunflower: 2 };
+    S.harvested = { carrot: 5, tomato: 2, strawberry: 1, pumpkin: 0, sunflower: 2 };
+    S.tool = "water";
+    S.log = ["💧 给番茄浇了水，长得更快了。", "🐌 有蜗牛爬进了菜地！", "🌱 种下了草莓，记得浇水哦 💧"];
+  } else if (scene === "harvest") {
+    S.running = true;
+    var ripe = function (i, id) {
+      var c = cropById(id);
+      S.plots[i] = { crop: id, growth: c.grow, water: 90, weed: false, pest: null, pestT: 0, witherT: 18, dead: false };
+    };
+    ripe(0, "carrot"); ripe(1, "tomato"); ripe(2, "strawberry"); ripe(3, "pumpkin");
+    ripe(6, "sunflower"); ripe(7, "carrot"); ripe(8, "tomato"); ripe(12, "strawberry");
+    S.plots[4] = { crop: "pumpkin", growth: 12, water: 70, weed: false, pest: null, pestT: 0, witherT: 20, dead: false };
+    S.plots[9] = { crop: "tomato", growth: 2, water: 100, weed: false, pest: null, pestT: 0, witherT: 22, dead: false };
+    S.coins = 214; S.earned = 386; S.score = 542; S.day = 11; S.dayT = 41;
+    S.seeds = { carrot: 4, tomato: 3, strawberry: 2, pumpkin: 1, sunflower: 3 };
+    S.harvested = { carrot: 12, tomato: 7, strawberry: 5, pumpkin: 2, sunflower: 6 };
+    S.tool = "hand";
+    S.log = ["🧺 收获 番茄 +🍅，卖了 🪙18！", "🧺 收获 胡萝卜 +🥕，卖了 🪙8！", "💧 给南瓜浇了水，长得更快了。"];
+  } else if (scene === "gameover") {
+    S.running = false; S.over = true; S.lives = 0;
+    S.coins = 58; S.earned = 96; S.score = 148; S.day = 9; S.dayT = 12;
+    S.harvested = { carrot: 6, tomato: 3, strawberry: 2, pumpkin: 0, sunflower: 1 };
+    S.plots[0] = { crop: "tomato", growth: 12, water: 0, weed: false, pest: null, pestT: 0, witherT: 0, dead: true };
+    S.plots[1] = { crop: "carrot", growth: 8, water: 0, weed: false, pest: null, pestT: 0, witherT: 0, dead: true };
+    $("overlay-start").classList.add("hidden");
+    endGame(false, "💔 菜园失守了……");
+    return;
+  }
+  $("overlay-start").classList.add("hidden");
+}
+
+/* ---------- wiring ---------- */
+$("btn-start").addEventListener("click", startGame);
+$("btn-again").addEventListener("click", restartGame);
+$("btn-restart").addEventListener("click", restartGame);
+$("btn-restart2").addEventListener("click", restartGame);
+$("btn-resume").addEventListener("click", function () {
+  S.paused = false; $("overlay-pause").classList.add("hidden");
+  $("btn-pause").textContent = "⏸ 暂停"; renderAll();
+});
+$("btn-pause").addEventListener("click", function () {
+  if (!S.running || S.over) return;
+  S.paused = !S.paused;
+  $("overlay-pause").classList.toggle("hidden", !S.paused);
+  $("btn-pause").textContent = S.paused ? "▶ 继续" : "⏸ 暂停";
+  renderAll();
+});
+$("btn-sound").addEventListener("click", function () {
+  soundOn = !soundOn;
+  $("btn-sound").textContent = soundOn ? "🔊 音效开" : "🔇 音效关";
+  if (soundOn) beep(660, 0.1);
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === " ") { e.preventDefault(); $("btn-pause").click(); return; }
+  if (e.key === "r" || e.key === "R") { if (S.running || S.over) restartGame(); return; }
+  if (!S.running || S.paused || S.over) return;
+  var k = e.key.toLowerCase();
+  if (k >= "1" && k <= "5") { S.seedSel = +k - 1; setTool("seed"); }
+  else if (k === "q") setTool("water");
+  else if (k === "e") setTool("shovel");
+  else if (k === "h") setTool("hand");
+  else if (k === "s") setTool("seed");
+});
+
+/* ---------- init ---------- */
+buildGrid();
+var params = new URLSearchParams(location.search);
+var scene = params.get("scene");
+if (scene) applyScene(scene);
+renderAll();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
